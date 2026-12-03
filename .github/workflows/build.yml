@@ -26,9 +26,14 @@ jobs:
 
       - name: Prepare Capacitor project & web directory
         run: |
+          rm -rf android
           mkdir -p www
           if [ -f "index.html" ]; then
             cp index.html www/index.html
+          elif [ -f "index.html.html" ]; then
+            cp index.html.html www/index.html
+          elif [ ! -f "www/index.html" ]; then
+            echo "<h1>ASA Student Alarm</h1>" > www/index.html
           fi
 
           cat << 'EOF' > package.json
@@ -38,7 +43,6 @@ jobs:
             "private": true,
             "dependencies": {
               "@capacitor/android": "^6.0.0",
-              "@capacitor/app": "^6.0.0",
               "@capacitor/core": "^6.0.0"
             },
             "devDependencies": {
@@ -64,6 +68,7 @@ jobs:
       - name: Add Android platform & sync web assets
         run: |
           npx cap add android
+          mkdir -p android/app/src/main/assets
           npx cap sync android
 
       - name: Configure Android Screen Pinning & Back Lock during Study Lock
