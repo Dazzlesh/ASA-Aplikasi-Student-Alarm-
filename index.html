@@ -1,1097 +1,934 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+  <style>
+  /* Menyembunyikan badge, link, atau elemen yang mengarah ke Netlify */
+  a[href*="netlify.com"],
+  [class*="netlify"],
+  [id*="netlify"],
+  iframe[src*="netlify"] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+</style>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ASA - Aplikasi Student Alarm</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ASA" />
+  <meta name="application-name" content="ASA" />
+  <meta name="theme-color" id="meta-theme-color" content="#3b6e57" />
+  <link rel="icon" id="app-favicon" type="image/png" href="" />
+  <link rel="apple-touch-icon" id="apple-touch-icon" href="" />
+  <title>ASA — Aplikasi Student Alarm</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
-      --bg: #f4f7f5;
-      --surface: #ffffff;
-      --surface-soft: #eef4f0;
-      --primary: #4a7c59;
-      --primary-dark: #355e42;
-      --accent: #e09f3e;
-      --danger: #c94a4a;
-      --text: #1f2e25;
-      --muted: #607267;
-      --border: #dce6df;
-      --radius: 20px;
+      --bg-main: #f5f7f5;
+      --bg-card: #ffffff;
+      --bg-soft: #eaf0ec;
+      --primary: #3b6e57;
+      --primary-hover: #2f5946;
+      --primary-light: #dfebe4;
+      --accent: #6c9a84;
+      --text-main: #1d2923;
+      --text-muted: #5a6961;
+      --border: #dce4df;
+      --shadow: 0 2px 10px rgba(24, 38, 31, 0.04);
+      --danger: #c84b4b;
+      --radius: 14px;
+    }
+
+    [data-theme="calm-sky"] {
+      --bg-main: #f3f7fa;
+      --bg-card: #ffffff;
+      --bg-soft: #e6eff6;
+      --primary: #3a6b8c;
+      --primary-hover: #2d5570;
+      --primary-light: #dce9f3;
+      --accent: #6d9bbd;
+      --text-main: #1b2833;
+      --text-muted: #546675;
+      --border: #d5e2ec;
+    }
+
+    [data-theme="warm-sand"] {
+      --bg-main: #f9f6f1;
+      --bg-card: #ffffff;
+      --bg-soft: #f0e9de;
+      --primary: #8a643b;
+      --primary-hover: #6e4f2d;
+      --primary-light: #ebe0cf;
+      --accent: #b38e65;
+      --text-main: #2e241b;
+      --text-muted: #6e5f50;
+      --border: #e3d8c8;
+    }
+
+    [data-theme="lavender-mist"] {
+      --bg-main: #f6f4f9;
+      --bg-card: #ffffff;
+      --bg-soft: #ebe6f3;
+      --primary: #5e4b85;
+      --primary-hover: #4a3b6b;
+      --primary-light: #e2daf0;
+      --accent: #8976b0;
+      --text-main: #241d33;
+      --text-muted: #615775;
+      --border: #dcd4e8;
     }
 
     * {
       box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     }
 
     body {
-      margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--text);
-      padding-bottom: 92px;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      transition: background-color 0.25s ease, color 0.25s ease;
+      min-height: 100vh;
+      padding-bottom: 84px;
     }
 
-    .container {
-      max-width: 520px;
-      margin: 0 auto;
-      padding: 16px;
-    }
-
-    /* Header */
-    .header {
-      background: linear-gradient(135deg, #3f6e4e 0%, #588b68 100%);
-      color: #fff;
-      border-radius: 24px;
-      padding: 20px;
-      margin-bottom: 16px;
-      box-shadow: 0 8px 20px rgba(63, 110, 78, 0.22);
-    }
-
-    .header-top {
+    /* MAIN APP LAYOUT */
+    .app-shell {
       display: flex;
-      justify-content: space-between;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .nav-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 4px;
+      z-index: 100;
+    }
+
+    .brand-desktop { display: none; }
+
+    .brand-logo-wrap {
+      display: flex;
       align-items: center;
-      margin-bottom: 12px;
+      gap: 10px;
     }
 
-    .greeting h1 {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 700;
+    .brand-logo-img {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
     }
 
-    .greeting p {
-      margin: 4px 0 0 0;
-      font-size: 13px;
-      opacity: 0.9;
-    }
-
-    .badge-status {
-      background: rgba(255, 255, 255, 0.2);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 12px;
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 10px;
       font-weight: 600;
+      cursor: pointer;
+      padding: 6px 8px;
+      border-radius: 10px;
+      transition: all 0.15s ease;
     }
 
-    .clock-box {
-      background: rgba(0, 0, 0, 0.16);
-      border-radius: 16px;
-      padding: 12px 16px;
+    .nav-btn svg { width: 20px; height: 20px; }
+
+    .nav-btn.active {
+      color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .main-content {
+      flex: 1;
+      padding: 18px 16px;
+      max-width: 1140px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .top-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      margin-bottom: 18px;
+      gap: 10px;
     }
 
-    .clock-time {
-      font-size: 28px;
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-logo-mobile {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+    }
+
+    .app-title {
+      font-size: 19px;
       font-weight: 800;
-      letter-spacing: 1px;
+      color: var(--text-main);
+      letter-spacing: -0.4px;
+    }
+
+    .app-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .live-clock {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--primary);
       font-variant-numeric: tabular-nums;
     }
 
-    .clock-date {
-      font-size: 12px;
-      opacity: 0.92;
-      text-align: right;
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .home-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
     }
 
-    /* Cards */
     .card {
-      background: var(--surface);
-      border-radius: var(--radius);
-      padding: 18px;
-      margin-bottom: 16px;
+      background: var(--bg-card);
       border: 1px solid var(--border);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
     }
 
     .card-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       margin-bottom: 12px;
+      flex-wrap: wrap;
     }
 
     .card-title {
-      margin: 0;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
-      color: var(--primary-dark);
+      color: var(--text-main);
     }
 
-    .pill {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--surface-soft);
+    .notif-banner {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .progress-stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .progress-percent {
+      font-size: 24px;
+      font-weight: 800;
       color: var(--primary);
     }
 
-    /* Forms & Inputs */
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-
-    input, select, textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 12px;
-      border: 1px solid #cbd8d0;
-      font-size: 14px;
-      color: var(--text);
-      background: #fff;
-      outline: none;
-    }
-
-    input:focus, select:focus, textarea:focus {
-      border-color: var(--primary);
-    }
-
-    .btn {
-      width: 100%;
-      padding: 12px 14px;
-      border: none;
-      border-radius: 14px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: transform 0.1s ease, opacity 0.2s ease;
-    }
-
-    .btn:active {
-      transform: scale(0.98);
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      color: #fff;
-    }
-
-    .btn-secondary {
-      background: var(--surface-soft);
-      color: var(--primary-dark);
-    }
-
-    .btn-danger {
-      background: #fdecec;
-      color: var(--danger);
-    }
-
-    .btn-sm {
-      width: auto;
-      padding: 6px 12px;
-      font-size: 12px;
-      border-radius: 10px;
-    }
-
-    /* Study Lock Preview & Active Banner */
-    .preview-box {
-      background: var(--surface-soft);
-      color: var(--primary-dark);
-      padding: 10px 12px;
-      border-radius: 12px;
-      font-size: 13px;
-      margin-bottom: 12px;
-      line-height: 1.4;
-    }
-
-    .lock-banner {
-      display: none;
-      margin-top: 12px;
-      padding: 14px;
-      border-radius: 14px;
-      background: #fff4d6;
-      border: 1px solid #f0d58c;
-      color: #694c00;
-      text-align: center;
-    }
-
-    .lock-countdown {
-      display: block;
-      font-size: 24px;
-      font-weight: 800;
-      margin-top: 4px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Progress Bar */
-    .progress-track {
+    .progress-bar-bg {
       width: 100%;
       height: 10px;
-      background: var(--surface-soft);
-      border-radius: 999px;
+      background: var(--bg-soft);
+      border-radius: 99px;
       overflow: hidden;
-      margin: 8px 0;
+      margin-bottom: 10px;
     }
 
-    .progress-fill {
+    .progress-bar-fill {
       height: 100%;
       background: var(--primary);
       width: 0%;
+      border-radius: 99px;
       transition: width 0.3s ease;
     }
 
-    /* List Items */
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="email"],
+    input[type="password"],
+    input[type="date"],
+    input[type="time"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--primary);
+      background: var(--bg-card);
+    }
+
+    .btn {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover { background: var(--primary-hover); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-soft {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .btn-soft:hover { background: var(--border); }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+
     .item-list {
+      list-style: none;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      margin-top: 12px;
     }
 
     .list-item {
-      background: #f9fbfa;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
       display: flex;
+      align-items: center;
       justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      flex-wrap: wrap;
+    }
+
+    .list-item-left {
+      display: flex;
       align-items: center;
       gap: 10px;
-    }
-
-    .item-main {
       flex: 1;
+      min-width: 180px;
     }
 
-    .item-title {
-      font-size: 14px;
-      font-weight: 600;
-      margin: 0 0 2px 0;
-    }
-
-    .item-sub {
-      font-size: 12px;
-      color: var(--muted);
-      margin: 0;
-    }
-
-    .done-text {
-      text-decoration: line-through;
-      opacity: 0.6;
-    }
-
-    /* Tabs / Navigation */
-    .tab-section {
-      display: none;
-    }
-
-    .tab-section.active {
-      display: block;
-    }
-
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: #ffffff;
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-around;
-      padding: 8px 4px;
-      z-index: 900;
-    }
-
-    .nav-btn {
-      background: none;
-      border: none;
-      color: var(--muted);
-      font-size: 11px;
-      font-weight: 600;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      padding: 6px 10px;
-      border-radius: 12px;
+    .todo-check {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary);
       cursor: pointer;
     }
 
-    .nav-btn.active {
+    .todo-done {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .note-card-item {
+      background: var(--bg-main);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--primary);
+      padding: 10px 12px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .note-subject {
+      font-size: 11px;
+      font-weight: 700;
       color: var(--primary);
-      background: var(--surface-soft);
     }
 
-    .nav-icon {
-      font-size: 18px;
+    .note-body {
+      font-size: 13px;
+      margin-top: 2px;
+      line-height: 1.45;
+      white-space: pre-line;
     }
 
-    /* Fullscreen Study Lock Overlay */
-    .lock-overlay {
+    /* CATATAN DARING MAPEL */
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-main);
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .pill-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    /* LATIHAN SOAL & SCAN MATERI */
+    .scan-box {
+      border: 1.5px dashed var(--primary);
+      background: var(--bg-soft);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+
+    .quiz-option {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      margin-top: 6px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .quiz-option:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .quiz-option.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      font-weight: 700;
+    }
+
+    .quiz-option.correct {
+      border-color: #2e7d32;
+      background: #e8f5e9;
+      color: #1b5e20;
+      font-weight: 700;
+    }
+
+    .quiz-option.wrong {
+      border-color: #c62828;
+      background: #ffebee;
+      color: #b71c1c;
+    }
+
+    .quiz-explain {
+      margin-top: 8px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--bg-soft);
+      font-size: 12px;
+      line-height: 1.45;
       display: none;
+    }
+
+    /* THEMES */
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .theme-option {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      background: var(--bg-main);
+    }
+
+    .theme-option.active {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .theme-swatch { display: flex; gap: 6px; margin-bottom: 8px; }
+    .swatch-dot { width: 16px; height: 16px; border-radius: 50%; }
+
+    .switch { position: relative; display: inline-block; width: 40px; height: 22px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; inset: 0; background-color: #ccc; transition: .25s; border-radius: 22px; }
+    .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: .25s; border-radius: 50%; }
+    input:checked + .slider { background-color: var(--primary); }
+    input:checked + .slider:before { transform: translateX(18px); }
+
+    .modal-overlay {
       position: fixed;
       inset: 0;
-      background: #1a2920;
-      color: #ffffff;
-      z-index: 9999;
-      padding: 24px;
-      flex-direction: column;
-      justify-content: space-between;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
       align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 20px;
+    }
+
+    .modal-overlay.show { display: flex; }
+
+    .modal-box {
+      background: var(--bg-card);
+      border-radius: 18px;
+      padding: 22px;
+      max-width: 350px;
+      width: 100%;
       text-align: center;
     }
 
-    .lock-overlay.active {
-      display: flex;
+    .info-pill {
+      background: var(--bg-soft);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      color: var(--text-main);
+      margin-bottom: 12px;
+      line-height: 1.5;
     }
 
-    .lock-overlay-timer {
-      font-size: 44px;
+    @media (min-width: 768px) {
+      body { padding-bottom: 0; }
+      .app-shell { flex-direction: row; }
+      .nav-bar {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        width: 220px;
+        flex-direction: column;
+        justify-content: flex-start;
+        border-top: none;
+        border-right: 1px solid var(--border);
+        padding: 22px 14px;
+        gap: 6px;
+      }
+      .brand-desktop { display: block; margin-bottom: 20px; padding: 0 4px; }
+      .header-logo-mobile { display: none; }
+      .nav-btn {
+        flex-direction: row;
+        font-size: 13.5px;
+        padding: 10px 12px;
+        width: 100%;
+        justify-content: flex-start;
+        gap: 10px;
+      }
+      .main-content { padding: 24px 28px; }
+      .home-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+      .span-2 { grid-column: span 2; }
+      .theme-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .quiz-summary-card {
+      background: var(--primary-light);
+      border: 1.5px solid var(--primary);
+      border-radius: 14px;
+      padding: 16px;
+      margin-top: 16px;
+      display: none;
+    }
+    .quiz-score-big {
+      font-size: 32px;
       font-weight: 800;
-      letter-spacing: 2px;
-      margin: 16px 0;
-      color: #a3d9b1;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+    .quiz-stat-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .stat-pill-ok {
+      background: #e8f5e9;
+      color: #1b5e20;
+      border: 1px solid #a5d6a7;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .stat-pill-no {
+      background: #ffebee;
+      color: #b71c1c;
+      border: 1px solid #ef9a9a;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .q-status-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+    .q-status-badge.ok { background: #e8f5e9; color: #1b5e20; }
+    .q-status-badge.no { background: #ffebee; color: #b71c1c; }
+
+    /* STUDY LOCK OVERLAY */
+    .study-lock-overlay {
+      position: fixed;
+      inset: 0;
+      background: #121815;
+      color: #ffffff;
+      z-index: 9999;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+    .study-lock-overlay.active { display: flex; }
+    .lock-clock-big {
+      font-size: 48px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      margin: 12px 0 6px;
       font-variant-numeric: tabular-nums;
     }
-
-    .quick-note-box {
-      width: 100%;
-      max-width: 420px;
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 18px;
-      padding: 16px;
-      text-align: left;
+    .lock-remaining-pill {
+      background: rgba(108, 154, 132, 0.25);
+      color: #b8e0cc;
+      padding: 6px 14px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 10px;
     }
-
-    .quick-note-box textarea {
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      color: #fff;
-      margin-top: 8px;
-      resize: none;
+    .btn-emergency {
+      background: #d32f2f;
+      color: #ffffff;
+      border: none;
+      padding: 14px 22px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+      margin-top: 22px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
     }
   </style>
 </head>
 <body>
 
-  <!-- Fullscreen Focus Lock Overlay -->
-  <div id="fullscreenLockOverlay" class="lock-overlay">
-    <div style="margin-top: 20px;">
-      <span style="background: rgba(163,217,177,0.2); color:#a3d9b1; padding:6px 14px; border-radius:999px; font-size:12px; font-weight:700;">
-        MODE KUNCI FOKUS BELAJAR AKTIF
-      </span>
-      <h2 id="overlaySessionTitle" style="margin: 14px 0 6px 0; font-size: 22px;">Sesi Belajar Terjadwal</h2>
-      <p id="overlayScheduleRange" style="margin: 0; font-size: 14px; opacity: 0.85;">Terkunci 19:00 &rarr; Terbuka otomatis 20:30</p>
-      <div id="overlayCountdown" class="lock-overlay-timer">01:30:00</div>
-    </div>
-
-    <div class="quick-note-box">
-      <div style="font-size: 13px; font-weight: 600; color: #a3d9b1;">Catatan Ringkas Selama Sesi Belajar</div>
-      <textarea id="lockSessionScratchpad" rows="5" placeholder="Tulis rumus, poin penting, atau progres belajarmu di sini..."></textarea>
-    </div>
-
-    <div style="width: 100%; max-width: 420px; margin-bottom: 12px;">
-      <p style="font-size: 12px; opacity: 0.75; margin-bottom: 10px;">
-        Layar akan terbuka otomatis saat waktu selesai tercapai.
-      </p>
-      <button onclick="bukaKunciDarurat()" class="btn" style="background: rgba(255,255,255,0.12); color: #ffd6d6; font-size: 12px;">
-        Buka Darurat (Masukkan Kode PIN)
-      </button>
-    </div>
-  </div>
-
-  <div class="container">
-    <!-- Header -->
-    <div class="header">
-      <div class="header-top">
-        <div class="greeting">
-          <h1>Hello, @pelajar</h1>
-          <p>ASA &bull; Aplikasi Student Alarm</p>
+<!-- APLIKASI UTAMA -->
+<div class="app-shell logged-in" id="main-app">
+  <!-- Navigasi -->
+  <nav class="nav-bar">
+    <div class="brand-desktop">
+      <div class="brand-logo-wrap">
+        <img id="desktop-brand-icon" class="brand-logo-img" alt="Logo ASA" />
+        <div>
+          <div style="font-size: 18px; font-weight: 800; color: var(--primary);">ASA</div>
+          <div class="app-subtitle">Student Alarm</div>
         </div>
-        <div id="headerLockBadge" class="badge-status">Siap Belajar</div>
-      </div>
-      <div class="clock-box">
-        <div id="liveClock" class="clock-time">00:00:00</div>
-        <div id="liveDate" class="clock-date">Kamis, 3 Des 2026</div>
       </div>
     </div>
 
-    <!-- TAB 1: BERANDA & KUNCI BELAJAR -->
-    <div id="tab-home" class="tab-section active">
-      <!-- Kartu Pengaturan Waktu & Durasi Kunci Belajar -->
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">Pengaturan Kunci Jam Belajar</h3>
-          <span class="pill">Auto-Lock</span>
-        </div>
-
-        <div style="margin-bottom: 10px;">
-          <label for="studySessionLabel">Nama Sesi / Mata Pelajaran</label>
-          <input type="text" id="studySessionLabel" placeholder="Contoh: Belajar Matematika & Fisika" value="Sesi Belajar Malam" />
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label for="studyStartTime">Jam Mulai Belajar</label>
-            <input type="time" id="studyStartTime" value="19:00" />
-          </div>
-          <div>
-            <label for="studyDurationHours">Durasi Belajar (Jam)</label>
-            <input type="number" id="studyDurationHours" value="1.5" step="0.25" min="0.25" max="12" />
-          </div>
-        </div>
-
-        <div class="grid-2" style="margin-bottom: 12px;">
-          <div>
-            <label for="emergencyPinInput">PIN Buka Darurat (4 digit)</label>
-            <input type="password" id="emergencyPinInput" maxlength="6" value="1234" placeholder="1234" />
-          </div>
-          <div style="display:flex; align-items:flex-end;">
-            <button type="button" onclick="setelAlarmMulaiKeDevice()" class="btn btn-secondary" style="padding: 10px; font-size: 12px;">
-              + Pasang Alarm Mulai di HP
-            </button>
-          </div>
-        </div>
-
-        <div id="studyEndPreview" class="preview-box">
-          Layar terkunci pukul <strong>19:00</strong> &rarr; Terbuka otomatis pukul <strong>20:30</strong> (1,5 jam)
-        </div>
-
-        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 8px;">
-          <button type="button" onclick="simpanJadwalKunciBelajar()" class="btn btn-primary">
-            Simpan & Aktifkan Jadwal
-          </button>
-          <button type="button" onclick="hapusJadwalKunciBelajar()" class="btn btn-danger">
-            Reset
-          </button>
-        </div>
-
-        <div id="activeLockBanner" class="lock-banner">
-          <div>Jadwal Kunci Belajar Sedang Berjalan &bull; Sisa Waktu:</div>
-          <span id="lockCountdownText" class="lock-countdown">01:30:00</span>
-        </div>
-      </div>
-
-      <!-- Progress Tugas & Belajar -->
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">Progress Belajar Hari Ini</h3>
-          <span id="progressPercentText" class="pill">0%</span>
-        </div>
-        <div class="progress-track">
-          <div id="progressFillBar" class="progress-fill"></div>
-        </div>
-        <p id="progressSummaryText" class="item-sub" style="margin-top: 6px;">Belum ada tugas selesai hari ini.</p>
-      </div>
-
-      <!-- Alarm Belajar & Sinkronisasi ke Device -->
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">Alarm Belajar & Alarm Device</h3>
-          <span class="pill">Sync Jam HP</span>
-        </div>
-
-        <div class="grid-2">
-          <div>
-            <label for="alarmTimeInput">Waktu Alarm</label>
-            <input type="time" id="alarmTimeInput" value="05:00" />
-          </div>
-          <div>
-            <label for="alarmLabelInput">Keterangan Alarm</label>
-            <input type="text" id="alarmLabelInput" placeholder="Contoh: Bangun & Review Materi" value="Review Materi Pagi" />
-          </div>
-        </div>
-
-        <button type="button" onclick="tambahDanSinkronAlarm()" class="btn btn-primary">
-          Simpan & Kirim ke Alarm Bawaan HP
-        </button>
-
-        <div id="alarmListContainer" class="item-list"></div>
-      </div>
-    </div>
-
-    <!-- TAB 2: CATATAN PR & CATATAN DARING -->
-    <div id="tab-notes" class="tab-section">
-      <!-- Catatan PR -->
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">Catatan PR & Tugas Sekolah</h3>
-          <span class="pill">PR</span>
-        </div>
-        <div class="grid-2">
-          <div>
-            <label for="prSubjectInput">Mata Pelajaran</label>
-            <input type="text" id="prSubjectInput" placeholder="Contoh: Kimia" />
-          </div>
-          <div>
-            <label for="prDeadlineInput">Batas Waktu</label>
-            <input type="date" id="prDeadlineInput" />
-          </div>
-        </div>
-        <div style="margin-bottom: 10px;">
-          <label for="prDetailInput">Detail Tugas / Halaman</label>
-          <input type="text" id="prDetailInput" placeholder="Contoh: LKS Hal. 42 No. 1-10" />
-        </div>
-        <button type="button" onclick="tambahCatatanPR()" class="btn btn-primary">+ Tambah Catatan PR</button>
-        <div id="prListContainer" class="item-list"></div>
-      </div>
-
-      <!-- Catatan Daring Mapel -->
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">Catatan Daring Mata Pelajaran</h3>
-          <span class="pill">Ringkasan</span>
-        </div>
-        <div style="margin-bottom: 10px;">
-          <label for="daringSubjectInput">Mata Pelajaran & Topik</label>
-          <input type="text" id="daringSubjectInput" placeholder="Contoh: Biologi - Pembelahan Sel" />
-        </div>
-        <div style="margin-bottom: 10px;">
-          <label for="daringContentInput">Isi Catatan</label>
-          <textarea id="daringContentInput" rows="3" placeholder="Tulis rangkuman materi pelajaran..."></textarea>
-        </div>
-        <button type="button" onclick="tambahCatatanDaring()" class="btn btn-primary">+ Simpan Catatan Materi</button>
-        <div id="daringListContainer" class="item-list"></div>
-      </div>
-    </div>
-
-    <!-- TAB 3: LATIHAN SOAL & TO-DO LIST -->
-    <div id="tab-practice" class="tab-section">
-      <!-- To-Do List Harian -->
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">To-Do List Target Belajar</h3>
-          <span class="pill">Checklist</span>
-        </div>
-        <div style="display: flex; gap: 8px;">
-          <input type="text" id="todoInput" placeholder="Tambah target belajar..." />
-          <button type="button" onclick="tambahTodo()" class="btn btn-primary btn-sm">Tambah</button>
-        </div>
-        <div id="todoListContainer" class="item-list"></div>
-      </div>
-
-      <!-- Latihan Soal Cepat -->
-      <div class="card">
-        <div class="card-header">
-          <h3 class="card-title">Bank Latihan Soal Mandiri</h3>
-          <span class="pill">HOTS</span>
-        </div>
-        <p class="item-sub" style="margin-bottom: 10px;">
-          Buat kartu soal tanya-jawab singkat dari materi yang sedang dipelajari untuk menguji pemahaman sebelum sesi berakhir.
-        </p>
-        <div style="margin-bottom: 8px;">
-          <label for="quizQuestionInput">Pertanyaan / Soal</label>
-          <input type="text" id="quizQuestionInput" placeholder="Tulis pertanyaan latihan..." />
-        </div>
-        <div style="margin-bottom: 10px;">
-          <label for="quizAnswerInput">Kunci Jawaban / Pembahasan Singkat</label>
-          <input type="text" id="quizAnswerInput" placeholder="Tulis jawaban benar..." />
-        </div>
-        <button type="button" onclick="tambahKartuSoal()" class="btn btn-primary">+ Simpan Kartu Latihan</button>
-        <div id="quizListContainer" class="item-list"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Bottom Navigation -->
-  <nav class="bottom-nav">
-    <button class="nav-btn active" onclick="switchTab('tab-home', this)">
-      <span class="nav-icon">&#9200;</span>
-      <span>Fokus & Alarm</span>
+    <button class="nav-btn active" data-page="home" onclick="switchPage('home', this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+      <span>Beranda</span>
     </button>
-    <button class="nav-btn" onclick="switchTab('tab-notes', this)">
-      <span class="nav-icon">&#128221;</span>
-      <span>PR & Catatan</span>
+
+    <button class="nav-btn" data-page="notes" onclick="switchPage('notes', this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+      <span>Catatan</span>
     </button>
-    <button class="nav-btn" onclick="switchTab('tab-practice', this)">
-      <span class="nav-icon">&#9989;</span>
-      <span>To-Do & Latihan</span>
+
+    <button class="nav-btn" data-page="quiz" onclick="switchPage('quiz', this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>
+      <span>Latihan Soal</span>
+    </button>
+
+    <button class="nav-btn" data-page="todo" onclick="switchPage('todo', this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+      <span>To-Do</span>
+    </button>
+
+    <button class="nav-btn" data-page="alarm" onclick="switchPage('alarm', this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3L2 6"/><path d="M22 6l-3-3"/></svg>
+      <span>Alarm</span>
+    </button>
+
+    <button class="nav-btn" data-page="settings" onclick="switchPage('settings', this)">
+      <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      <span>Setelan</span>
     </button>
   </nav>
 
-  <script>
-    // ===========================
-    // 1. JAM DIGITAL REAL-TIME
-    // ===========================
-    function updateLiveClock() {
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      const ss = String(now.getSeconds()).padStart(2, '0');
-      document.getElementById('liveClock').textContent = `${hh}:${mm}:${ss}`;
-
-      const options = { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' };
-      document.getElementById('liveDate').textContent = now.toLocaleDateString('id-ID', options);
-    }
-    setInterval(updateLiveClock, 1000);
-    updateLiveClock();
-
-    // ===========================
-    // 2. NAVIGASI TAB
-    // ===========================
-    function switchTab(tabId, btnEl) {
-      document.querySelectorAll('.tab-section').forEach(el => el.classList.remove('active'));
-      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
-      document.getElementById(tabId).classList.add('active');
-      btnEl.classList.add('active');
-    }
-
-    // ===========================
-    // 3. JEMBATAN NATIVE ANDROID
-    // ===========================
-    function setNativeFocusLock(locked) {
-      try {
-        if (window.AndroidBridge && typeof window.AndroidBridge.setLocked === 'function') {
-          window.AndroidBridge.setLocked(locked);
-        } else if (window.AndroidFocusLock && typeof window.AndroidFocusLock.setLocked === 'function') {
-          window.AndroidFocusLock.setLocked(locked);
-        }
-      } catch (e) {
-        console.warn('Native lock bridge tidak tersedia di browser:', e);
-      }
-    }
-
-    function kirimKeAlarmBawaanDevice(timeStr, label) {
-      const [jamStr, menitStr] = timeStr.split(':');
-      const jam = parseInt(jamStr, 10);
-      const menit = parseInt(menitStr, 10);
-      const pesan = label || 'Alarm Belajar ASA';
-
-      if (window.AndroidBridge && typeof window.AndroidBridge.setDeviceAlarm === 'function') {
-        window.AndroidBridge.setDeviceAlarm(jam, menit, pesan);
-      } else {
-        alert(`Alarm "${pesan}" pukul ${timeStr} tersimpan di ASA.
-(Buka lewat aplikasi APK Android untuk otomatis menyetel aplikasi Jam bawaan HP).`);
-      }
-    }
-
-    // ===================================================
-    // 4. PENGATURAN JAM MULAI & DURASI KUNCI BELAJAR
-    // ===================================================
-    let jadwalKunciAktif = JSON.parse(localStorage.getItem('asa_study_lock_schedule') || 'null');
-    let sedangTerkunci = false;
-
-    const inputStart = document.getElementById('studyStartTime');
-    const inputDur = document.getElementById('studyDurationHours');
-    const inputLabel = document.getElementById('studySessionLabel');
-    const inputPin = document.getElementById('emergencyPinInput');
-    const previewEl = document.getElementById('studyEndPreview');
-
-    function hitungWaktuSelesai(startStr, durasiJam) {
-      const [jam, menit] = startStr.split(':').map(Number);
-      const totalMenitMulai = jam * 60 + menit;
-      const tambahanMenit = Math.round(parseFloat(durasiJam || 0) * 60);
-      const totalMenitSelesai = (totalMenitMulai + tambahanMenit) % 1440;
-
-      const jamSelesai = String(Math.floor(totalMenitSelesai / 60)).padStart(2, '0');
-      const menitSelesai = String(totalMenitSelesai % 60).padStart(2, '0');
-      return `${jamSelesai}:${menitSelesai}`;
-    }
-
-    function perbaruiPreviewWaktu() {
-      const startVal = inputStart.value || '19:00';
-      const durVal = parseFloat(inputDur.value) || 1.5;
-      const endVal = hitungWaktuSelesai(startVal, durVal);
-      const durDisplay = String(durVal).replace('.', ',');
-      previewEl.innerHTML = `Layar terkunci pukul <strong>${startVal}</strong> &rarr; Terbuka otomatis pukul <strong>${endVal}</strong> (${durDisplay} jam)`;
-    }
-
-    inputStart.addEventListener('change', perbaruiPreviewWaktu);
-    inputDur.addEventListener('input', perbaruiPreviewWaktu);
-
-    function setelAlarmMulaiKeDevice() {
-      const startStr = inputStart.value || '19:00';
-      const label = `Mulai Belajar: ${inputLabel.value || 'Sesi ASA'}`;
-      kirimKeAlarmBawaanDevice(startStr, label);
-    }
-
-    function simpanJadwalKunciBelajar() {
-      const startStr = inputStart.value;
-      const durasiJam = parseFloat(inputDur.value);
-      const sessionTitle = inputLabel.value.trim() || 'Sesi Belajar Terjadwal';
-      const pinCode = inputPin.value.trim() || '1234';
-
-      if (!startStr || isNaN(durasiJam) || durasiJam <= 0) {
-        alert('Masukkan jam mulai dan durasi belajar yang valid.');
-        return;
-      }
-
-      const sekarang = new Date();
-      const [jamMulai, menitMulai] = startStr.split(':').map(Number);
-
-      let waktuMulai = new Date(sekarang.getFullYear(), sekarang.getMonth(), sekarang.getDate(), jamMulai, menitMulai, 0);
-      const durasiMs = Math.round(durasiJam * 60) * 60 * 1000;
-      let waktuSelesai = new Date(waktuMulai.getTime() + durasiMs);
-
-      // Jika jam selesai hari ini sudah lewat sepenuhnya, jadwalkan untuk besok
-      if (sekarang.getTime() >= waktuSelesai.getTime()) {
-        waktuMulai = new Date(waktuMulai.getTime() + 24 * 60 * 60 * 1000);
-        waktuSelesai = new Date(waktuMulai.getTime() + durasiMs);
-      }
-
-      const endStr = hitungWaktuSelesai(startStr, durasiJam);
-
-      jadwalKunciAktif = {
-        title: sessionTitle,
-        startTimestamp: waktuMulai.getTime(),
-        endTimestamp: waktuSelesai.getTime(),
-        startStr: startStr,
-        endStr: endStr,
-        durasiJam: durasiJam,
-        pin: pinCode
-      };
-
-      localStorage.setItem('asa_study_lock_schedule', JSON.stringify(jadwalKunciAktif));
-      perbaruiPreviewWaktu();
-      document.getElementById('headerLockBadge').textContent = `Jadwal ${startStr} - ${endStr}`;
-      alert(`Jadwal "${sessionTitle}" aktif!
-Layar akan terkunci pukul ${startStr} dan terbuka otomatis pukul ${endStr}.`);
-    }
-
-    function hapusJadwalKunciBelajar() {
-      if (sedangTerkunci) {
-        alert('Tidak bisa mereset jadwal saat sesi kunci belajar sedang berlangsung.');
-        return;
-      }
-      localStorage.removeItem('asa_study_lock_schedule');
-      jadwalKunciAktif = null;
-      document.getElementById('activeLockBanner').style.display = 'none';
-      document.getElementById('headerLockBadge').textContent = 'Siap Belajar';
-      alert('Jadwal kunci belajar telah dihapus.');
-    }
-
-    function bukaKunciDarurat() {
-      if (!jadwalKunciAktif) return;
-      const inputUser = prompt('Masukkan PIN Buka Darurat untuk mengakhiri kunci layar lebih awal:');
-      if (inputUser === jadwalKunciAktif.pin) {
-        sedangTerkunci = false;
-        setNativeFocusLock(false);
-        document.getElementById('fullscreenLockOverlay').classList.remove('active');
-        document.getElementById('activeLockBanner').style.display = 'none';
-        document.getElementById('headerLockBadge').textContent = 'Dibuka Darurat';
-        localStorage.removeItem('asa_study_lock_schedule');
-        jadwalKunciAktif = null;
-        alert('Kunci layar dibuka secara darurat.');
-      } else if (inputUser !== null) {
-        alert('PIN salah! Kunci layar tetap aktif hingga waktu belajar selesai.');
-      }
-    }
-
-    function formatDurasiDetik(totalDetik) {
-      const s = Math.max(0, totalDetik);
-      const jam = String(Math.floor(s / 3600)).padStart(2, '0');
-      const menit = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
-      const detik = String(s % 60).padStart(2, '0');
-      return `${jam}:${menit}:${detik}`;
-    }
-
-    // Loop pengawas jadwal kunci belajar setiap 1 detik
-    setInterval(() => {
-      if (!jadwalKunciAktif) return;
-
-      const now = Date.now();
-      const banner = document.getElementById('activeLockBanner');
-      const countdownText = document.getElementById('lockCountdownText');
-      const overlay = document.getElementById('fullscreenLockOverlay');
-      const overlayCountdown = document.getElementById('overlayCountdown');
-
-      if (now >= jadwalKunciAktif.startTimestamp && now < jadwalKunciAktif.endTimestamp) {
-        if (!sedangTerkunci) {
-          sedangTerkunci = true;
-          setNativeFocusLock(true);
-        }
-
-        const sisaDetik = Math.floor((jadwalKunciAktif.endTimestamp - now) / 1000);
-        const formatted = formatDurasiDetik(sisaDetik);
-
-        banner.style.display = 'block';
-        countdownText.textContent = formatted;
-
-        document.getElementById('overlaySessionTitle').textContent = jadwalKunciAktif.title;
-        document.getElementById('overlayScheduleRange').textContent =
-          `Terkunci ${jadwalKunciAktif.startStr} → Terbuka otomatis ${jadwalKunciAktif.endStr}`;
-        overlayCountdown.textContent = formatted;
-        overlay.classList.add('active');
-        document.getElementById('headerLockBadge').textContent = 'TERKUNCI';
-      } else if (now >= jadwalKunciAktif.endTimestamp) {
-        if (sedangTerkunci) {
-          sedangTerkunci = false;
-          setNativeFocusLock(false);
-          overlay.classList.remove('active');
-          alert(`Waktu belajar selesai (${jadwalKunciAktif.endStr})! Kunci layar sudah dibuka otomatis.`);
-        }
-        banner.style.display = 'none';
-        document.getElementById('headerLockBadge').textContent = 'Selesai Belajar';
-        localStorage.removeItem('asa_study_lock_schedule');
-        jadwalKunciAktif = null;
-      }
-    }, 1000);
-
-    // Pulihkan state jadwal jika halaman dimuat ulang
-    if (jadwalKunciAktif) {
-      inputStart.value = jadwalKunciAktif.startStr;
-      inputDur.value = jadwalKunciAktif.durasiJam;
-      inputLabel.value = jadwalKunciAktif.title;
-      inputPin.value = jadwalKunciAktif.pin;
-      perbaruiPreviewWaktu();
-      document.getElementById('headerLockBadge').textContent =
-        `Jadwal ${jadwalKunciAktif.startStr} - ${jadwalKunciAktif.endStr}`;
-    }
-
-    // Simpan scratchpad sesi belajar secara otomatis
-    const scratchpad = document.getElementById('lockSessionScratchpad');
-    scratchpad.value = localStorage.getItem('asa_scratchpad') || '';
-    scratchpad.addEventListener('input', () => {
-      localStorage.setItem('asa_scratchpad', scratchpad.value);
-    });
-
-    // ===================================================
-    // 5. ALARM BELAJAR & SINKRONISASI DEVICE
-    // ===================================================
-    let alarms = JSON.parse(localStorage.getItem('asa_alarms') || '[]');
-
-    function renderAlarms() {
-      const container = document.getElementById('alarmListContainer');
-      if (alarms.length === 0) {
-        container.innerHTML = '<p class="item-sub">Belum ada alarm tersimpan.</p>';
-        return;
-      }
-      container.innerHTML = alarms.map((a, idx) => `
-        <div class="list-item">
-          <div class="item-main">
-            <p class="item-title">${a.time} &bull; ${a.label}</p>
-            <p class="item-sub">Ketuk "Sync HP" untuk menyetel ke Jam bawaan</p>
-          </div>
-          <button class="btn btn-secondary btn-sm" onclick="kirimKeAlarmBawaanDevice('${a.time}', '${a.label.replace(/'/g, "\'")}')">Sync HP</button>
-          <button class="btn btn-danger btn-sm" onclick="hapusAlarm(${idx})">Hapus</button>
+  <!-- Konten Utama -->
+  <main class="main-content">
+    <header class="top-header">
+      <div class="header-left">
+        <img id="mobile-header-icon" class="header-logo-mobile" alt="Logo ASA" />
+        <div>
+          <div class="app-title" id="header-greeting">Hello, @pelajar</div>
+          <div class="app-subtitle" id="header-date">Memuat tanggal...</div>
         </div>
-      `).join('');
-    }
+      </div>
+      <div class="live-clock" id="live-clock">00:00:00</div>
+    </header>
 
-    function tambahDanSinkronAlarm() {
-      const time = document.getElementById('alarmTimeInput').value;
-      const label = document.getElementById('alarmLabelInput').value.trim() || 'Alarm Belajar ASA';
-      if (!time) {
-        alert('Pilih waktu alarm terlebih dahulu.');
-        return;
-      }
-      alarms.push({ time, label });
-      localStorage.setItem('asa_alarms', JSON.stringify(alarms));
-      renderAlarms();
-      kirimKeAlarmBawaanDevice(time, label);
-    }
+    <!-- PAGE 1: BERANDA -->
+    <section id="page-home" class="page active">
+      <div class="home-grid">
 
-    function hapusAlarm(idx) {
-      alarms.splice(idx, 1);
-      localStorage.setItem('asa_alarms', JSON.stringify(alarms));
-      renderAlarms();
-    }
-
-    // ===================================================
-    // 6. CATATAN PR & CATATAN DARING
-    // ===================================================
-    let prList = JSON.parse(localStorage.getItem('asa_pr_list') || '[]');
-    let daringList = JSON.parse(localStorage.getItem('asa_daring_list') || '[]');
-
-    function renderPR() {
-      const container = document.getElementById('prListContainer');
-      if (prList.length === 0) {
-        container.innerHTML = '<p class="item-sub">Belum ada catatan PR.</p>';
-        return;
-      }
-      container.innerHTML = prList.map((item, idx) => `
-        <div class="list-item">
-          <div class="item-main">
-            <p class="item-title ${item.done ? 'done-text' : ''}">${item.subject}: ${item.detail}</p>
-            <p class="item-sub">Deadline: ${item.deadline || 'Tidak ditentukan'}</p>
+        <!-- Bar Notifikasi -->
+        <div class="card notif-banner span-2">
+          <div>
+            <strong style="font-size: 13.5px; color: var(--primary);">Notifikasi Pengingat HP</strong>
+            <div class="app-subtitle" id="notif-status-text">Aktifkan notifikasi supaya alarm & PR muncul di bar layar HP.</div>
           </div>
-          <button class="btn btn-secondary btn-sm" onclick="togglePR(${idx})">${item.done ? 'Batal' : 'Selesai'}</button>
-          <button class="btn btn-danger btn-sm" onclick="hapusPR(${idx})">Hapus</button>
-        </div>
-      `).join('');
-      updateProgress();
-    }
-
-    function tambahCatatanPR() {
-      const subject = document.getElementById('prSubjectInput').value.trim();
-      const deadline = document.getElementById('prDeadlineInput').value;
-      const detail = document.getElementById('prDetailInput').value.trim();
-      if (!subject || !detail) {
-        alert('Isi mata pelajaran dan detail PR.');
-        return;
-      }
-      prList.push({ subject, deadline, detail, done: false });
-      localStorage.setItem('asa_pr_list', JSON.stringify(prList));
-      document.getElementById('prSubjectInput').value = '';
-      document.getElementById('prDetailInput').value = '';
-      renderPR();
-    }
-
-    function togglePR(idx) {
-      prList[idx].done = !prList[idx].done;
-      localStorage.setItem('asa_pr_list', JSON.stringify(prList));
-      renderPR();
-    }
-
-    function hapusPR(idx) {
-      prList.splice(idx, 1);
-      localStorage.setItem('asa_pr_list', JSON.stringify(prList));
-      renderPR();
-    }
-
-    function renderDaring() {
-      const container = document.getElementById('daringListContainer');
-      if (daringList.length === 0) {
-        container.innerHTML = '<p class="item-sub">Belum ada catatan pelajaran.</p>';
-        return;
-      }
-      container.innerHTML = daringList.map((item, idx) => `
-        <div class="list-item" style="align-items: flex-start;">
-          <div class="item-main">
-            <p class="item-title">${item.subject}</p>
-            <p class="item-sub" style="white-space: pre-line; margin-top: 4px;">${item.content}</p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="btn btn-sm" id="btn-enable-notif" onclick="requestNotifPermission()">Izinkan Notifikasi</button>
+            <button class="btn btn-soft btn-sm" onclick="sendDailySummaryNotification()">Kirim Ringkasan</button>
           </div>
-          <button class="btn btn-danger btn-sm" onclick="hapusDaring(${idx})">Hapus</button>
         </div>
-      `).join('');
-    }
 
-    function tambahCatatanDaring() {
-      const subject = document.getElementById('daringSubjectInput').value.trim();
-      const content = document.getElementById('daringContentInput').value.trim();
-      if (!subject || !content) {
-        alert('Isi judul mata pelajaran dan ringkasan materi.');
-        return;
-      }
-      daringList.push({ subject, content });
-      localStorage.setItem('asa_daring_list', JSON.stringify(daringList));
-      document.getElementById('daringSubjectInput').value = '';
-      document.getElementById('daringContentInput').value = '';
-      renderDaring();
-    }
-
-    function hapusDaring(idx) {
-      daringList.splice(idx, 1);
-      localStorage.setItem('asa_daring_list', JSON.stringify(daringList));
-      renderDaring();
-    }
-
-    // ===================================================
-    // 7. TO-DO LIST & LATIHAN SOAL
-    // ===================================================
-    let todos = JSON.parse(localStorage.getItem('asa_todos') || '[]');
-    let quizzes = JSON.parse(localStorage.getItem('asa_quizzes') || '[]');
-
-    function renderTodos() {
-      const container = document.getElementById('todoListContainer');
-      if (todos.length === 0) {
-        container.innerHTML = '<p class="item-sub">Belum ada target belajar.</p>';
-        updateProgress();
-        return;
-      }
-      container.innerHTML = todos.map((t, idx) => `
-        <div class="list-item">
-          <div class="item-main">
-            <p class="item-title ${t.done ? 'done-text' : ''}">${t.text}</p>
+        <!-- Progress Belajar Harian -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Progress Belajar Hari Ini</div>
+            <button class="btn btn-soft btn-sm" onclick="addStudySession()">+1 Sesi (25m)</button>
           </div>
-          <button class="btn btn-secondary btn-sm" onclick="toggleTodo(${idx})">${t.done ? 'Batal' : 'Selesai'}</button>
-          <button class="btn btn-danger btn-sm" onclick="hapusTodo(${idx})">Hapus</button>
-        </div>
-      `).join('');
-      updateProgress();
-    }
-
-    function tambahTodo() {
-      const input = document.getElementById('todoInput');
-      const text = input.value.trim();
-      if (!text) return;
-      todos.push({ text, done: false });
-      localStorage.setItem('asa_todos', JSON.stringify(todos));
-      input.value = '';
-      renderTodos();
-    }
-
-    function toggleTodo(idx) {
-      todos[idx].done = !todos[idx].done;
-      localStorage.setItem('asa_todos', JSON.stringify(todos));
-      renderTodos();
-    }
-
-    function hapusTodo(idx) {
-      todos.splice(idx, 1);
-      localStorage.setItem('asa_todos', JSON.stringify(todos));
-      renderTodos();
-    }
-
-    function renderQuizzes() {
-      const container = document.getElementById('quizListContainer');
-      if (quizzes.length === 0) {
-        container.innerHTML = '<p class="item-sub">Belum ada kartu latihan soal.</p>';
-        return;
-      }
-      container.innerHTML = quizzes.map((q, idx) => `
-        <div class="list-item" style="flex-direction: column; align-items: stretch;">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <p class="item-title">Soal #${idx + 1}: ${q.question}</p>
-            <button class="btn btn-danger btn-sm" onclick="hapusQuiz(${idx})">Hapus</button>
+          <div class="progress-stats">
+            <span class="progress-percent" id="progress-percent">0%</span>
+            <span class="app-subtitle" id="progress-detail">0 tugas selesai • 0 sesi</span>
           </div>
-          <details style="margin-top:6px; font-size:13px; color:var(--primary-dark);">
-            <summary style="cursor:pointer; font-weight:600;">Lihat Kunci Jawaban</summary>
-            <p style="margin:6px 0 0 0; background:var(--surface-soft); padding:8px; border-radius:8px;">${q.answer}</p>
-          </details>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progress-bar-fill"></div>
+          </div>
+          <p class="app-subtitle">Otomatis bertambah saat kamu menyelesaikan To-Do atau sesi belajar.</p>
         </div>
-      `).join('');
-    }
 
-    function tambahKartuSoal() {
-      const question = document.getElementById('quizQuestionInput').value.trim();
-      const answer = document.getElementById('quizAnswerInput').value.trim();
-      if (!question || !answer) {
-        alert('Isi pertanyaan dan jawaban terlebih dahulu.');
-        return;
-      }
-      quizzes.push({ question, answer });
-      localStorage.setItem('asa_quizzes', JSON.stringify(quizzes));
-      document.getElementById('quizQuestionInput').value = '';
-      document.getElementById('quizAnswerInput').value = '';
-      renderQuizzes();
-    }
+        <!-- Ringkasan Alarm & Kunci Belajar Hari Ini -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Alarm & Kunci Belajar</div>
+            <button class="btn btn-soft btn-sm" onclick="goToAlarmPage()">Atur Jadwal</button>
+          </div>
+          <div id="home-studylock-badge" class="info-pill" style="margin-bottom: 8px; font-weight: 600;">
+            Kunci Belajar: Nonaktif
+          </div>
+          <div id="home-alarm-summary" style="font-size: 13px; line-height: 1.6;"></div>
+        </div>
 
-    function hapusQuiz(idx) {
-      quizzes.splice(idx, 1);
-      localStorage.setItem('asa_quizzes', JSON.stringify(quizzes));
-      renderQuizzes();
-    }
+        <!-- Notes Tugas / PR di Beranda -->
+        <div class="card span-2">
+          <div class="card-header">
+            <div class="card-title">Catatan Tugas & PR</div>
+          </div>
+          <div class="input-row" style="flex-wrap: wrap;">
+            <select id="note-subject-input" style="flex: 1; min-width: 140px;">
+              <option value="IPAS">IPAS (Alam & Sosial)</option>
+              <option value="Matematika">Matematika</option>
+              <option value="Bahasa Indonesia">Bahasa Indonesia</option>
+              <option value="Bahasa Inggris">Bahasa Inggris</option>
+              <option value="Mapel Lain">Mapel Lain</option>
+            </select>
+            <input type="text" id="note-text-input" placeholder="Tulis detail PR, halaman buku, atau deadline..." style="flex: 2; min-width: 200px;" />
+            <button class="btn" onclick="addHomeworkNote()">Catat PR</button>
+          </div>
+          <div id="home-notes-list" class="item-list"></div>
+        </div>
+      </div>
+    </section>
 
-    // ===================================================
-    // 8. KALKULASI PROGRESS HARIAN
-    // ===================================================
-    function updateProgress() {
-      const totalItems = prList.length + todos.length;
-      const doneItems = prList.filter(i => i.done).length + todos.filter(i => i.done).length;
-      const pct = totalItems === 0 ? 0 : Math.round((doneItems / totalItems) * 100);
+    <!-- PAGE 2: CATATAN DARING MAPEL -->
+    <section id="page-notes" class="page">
+      <div class="card" style="margin-bottom: 14px;">
+        <div class="card-header">
+          <div class="card-title">Buku Catatan Daring Mapel</div>
+        </div>
+        <div class="input-row" style="flex-wrap: wrap;">
+          <select id="daring-mapel" style="flex: 1; min-width: 150px;">
+            <option value="IPAS">IPAS (Alam & Sosial)</option>
+            <option value="Matematika">Matematika</option>
+            <option value="Bahasa Indonesia">Bahasa Indonesia</option>
+            <option value="Bahasa Inggris">Bahasa Inggris</option>
+            <option value="Lainnya">Mapel Lainnya</option>
+          </select>
+          <input type="text" id="daring-judul" placeholder="Judul bab atau materi pelajaran..." style="flex: 2; min-width: 200px;" />
+        </div>
+        <div style="margin-bottom: 10px;">
+          <textarea id="daring-isi" rows="4" placeholder="Tulis ringkasan materi, rumus penting, atau catatan dari guru di sini..."></textarea>
+        </div>
+        <button class="btn" onclick="saveDaringNote()">Simpan Catatan</button>
+      </div>
 
-      document.getElementById('progressPercentText').textContent = `${pct}%`;
-      document.getElementById('progressFillBar').style.width = `${pct}%`;
-      document.getElementById('progressSummaryText').textContent =
-        totalItems === 0
-          ? 'Tambahkan PR atau To-Do List untuk melacak progres belajarmu.'
-          : `${doneItems} dari ${totalItems} target & PR telah diselesaikan.`;
-    }
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Arsip Catatan Tersimpan</div>
+        </div>
+        <div class="filter-pills" id="daring-filter-pills">
+          <button class="pill-btn active" onclick="filterDaringNotes('Semua', this)">Semua</button>
+          <button class="pill-btn" onclick="filterDaringNotes('IPAS', this)">IPAS</button>
+          <button class="pill-btn" onclick="filterDaringNotes('Matematika', this)">Matematika</button>
+          <button class="pill-btn" onclick="filterDaringNotes('Bahasa Indonesia', this)">B. Indonesia</button>
+          <button class="pill-btn" onclick="filterDaringNotes('Bahasa Inggris', this)">B. Inggris</button>
+        </div>
+        <div id="daring-notes-list" class="item-list"></div>
+      </div>
+    </section>
 
-    // Inisialisasi awal semua daftar
-    renderAlarms();
-    renderPR();
-    renderDaring();
-    renderTodos();
-    renderQuizzes();
-    updateProgress();
-  </script>
-</body>
-</html>
+    <!-- PAGE 3: SCAN MATERI & LATIHAN SOAL -->
+    <section id="page-quiz" class="page">
+      <div class="card" style="margin-bottom: 14px;">
+        <div class="card-header">
+          <div class="card-title">Scan Materi & Latihan Soal HOTS</div>
+        </div>
+        <p class="app-subtitle" style="margin-bottom: 12px;">
+          Foto halaman buku/catatan materimu atau tempel teks materinya, lalu pilih mapel untuk mendapatkan maksimal 10 soal pilihan ganda tingkat lanjut.
+        </p>
+
+        <div class="input-row" style="flex-wrap: wrap;">
+          <select id="quiz-mapel" style="flex: 1; min-width: 160px;">
+            <option value="IPAS">IPAS (Alam dan Sosial)</option>
+            <option value="Matematika">Matematika</option>
+            <option value="Bahasa Indonesia">Bahasa Indonesia</option>
+            <option value="Bahasa Inggris">Bahasa Inggris</option>
+          </select>
+          <select id="quiz-count" style="max-width: 140px;">
+            <option value="5">5 Soal</option>
+            <option value="10" selected>10 Soal (Maks)</option>
+          </select>
+        </div>
+
+        <!-- Scan Gambar Materi (OCR) -->
+        <label class="scan-box" for="scan-file-input" style="display: block;">
+          <div style="font-weight: 700; font-size: 14px; color: var(--primary); margin-bottom: 4px;">
+            📷 Ambil Foto / Pilih Gambar Materi
+          </div>
+          <div class="app-subtitle" id="scan-status-text">Ketuk di sini untuk memindai tulisan dari foto buku atau catatan</div>
+          <input type="file" id="scan-file-input" accept="image/*" capture="environment" style="display: none;" onchange="handleMaterialScan(event)" />
+        </label>
+
+        <div style="margin-bottom: 12px;">
+          <label class="form-label">Teks Materi Hasil Scan (bisa juga diketik/tempel manual):</label>
+          <textarea id="quiz-material-text" rows="4" placeholder="Hasil scan foto akan muncul di sini otomatis, atau tempel ringkasan bab yang ingin diujikan..."></textarea>
+        </div>
+
+        <button class="btn" id="btn-generate-quiz" onclick="generateHardQuiz()">Buat Soal Pilihan Ganda</button>
+      </div>
+
+      <!-- Area Soal -->
+      <div id="quiz-container" style="display: none;">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" id="quiz-result-title">Soal Latihan</div>
+            <span class="app-subtitle" id="quiz-score-badge">Belum dinilai</span>
+          </div>
+          <div id="quiz-questions-list" class="item-list" style="gap: 14px;"></div>
+          <div style="margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap;">
+            <button class="btn" onclick="gradeQuiz()">Periksa & Lihat Skor</button>
+            <button class="btn btn-soft" onclick="generateHardQuiz()">Acak Soal Baru</button>
+          </div>
+          <div class="quiz-summary-card" id="quiz-summary-card">
+            <div style="font-size: 12px; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.5px;">Hasil Koreksi Latihan Soal</div>
+            <div style="display: flex; align-items: baseline; gap: 10px; margin-top: 4px;">
+              <div class="quiz-score-big" id="quiz-final-score">0</div>
+              <div style="font-size: 14px; font-weight: 700; color: var(--text-muted);">/ 100 Poin</div>
+            </div>
+            <div class="quiz-stat-pills">
+              <span class="stat-pill-ok" id="quiz-correct-count">✓ Benar: 0</span>
+              <span class="stat-pill-no" id="quiz-wrong-count">✕ Salah: 0</span>
+            </div>
+            <div id="quiz-feedback-msg" style="font-size: 13px; margin-top: 10px; line-height: 1.5; font-weight: 600;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 5: TO-DO LIST -->
+    <section id="page-todo" class="page">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Daftar To-Do List Belajar</div>
+          <button class="
