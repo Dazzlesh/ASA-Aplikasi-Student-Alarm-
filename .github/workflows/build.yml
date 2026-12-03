@@ -46,6 +46,7 @@ jobs:
               "@capacitor/core": "^6.0.0"
             },
             "devDependencies": {
+              "@capacitor/assets": "^3.0.0",
               "@capacitor/cli": "^6.0.0"
             }
           }
@@ -65,19 +66,46 @@ jobs:
       - name: Install Capacitor dependencies
         run: npm install
 
-      - name: Add Android platform & sync web assets
+      - name: Add Android platform
+        run: npx cap add android
+
+      - name: Create ASA Logo icon.png & Generate App Icons
         run: |
-          npx cap add android
+          python3 -m pip install pillow --quiet
+          python3 - << 'EOF'
+          from PIL import Image, ImageDraw
+
+          size = 1024
+          img = Image.new("RGBA", (size, size), (74, 124, 89, 255))
+          draw = ImageDraw.Draw(img)
+
+          # Lingkaran luar putih lembut
+          draw.ellipse((150, 150, 874, 874), outline=(255, 255, 255, 255), width=42)
+          # Lingkaran dalam mint lembut
+          draw.ellipse((220, 220, 804, 804), fill=(238, 244, 240, 255))
+          # Lonceng alarm kiri & kanan
+          draw.ellipse((170, 140, 330, 300), fill=(224, 159, 62, 255))
+          draw.ellipse((694, 140, 854, 300), fill=(224, 159, 62, 255))
+          # Jarum jam & menit
+          cx, cy = 512, 512
+          draw.line((cx, cy, cx, 310), fill=(53, 94, 66, 255), width=36)
+          draw.line((cx, cy, 670, 560), fill=(74, 124, 89, 255), width=32)
+          draw.ellipse((cx - 32, cy - 32, cx + 32, cy + 32), fill=(224, 159, 62, 255))
+
+          img.save("icon.png")
+          EOF
+          npx capacitor-assets generate --android --icon.png=icon.png
+
+      - name: Sync web assets
+        run: |
           mkdir -p android/app/src/main/assets
           npx cap sync android
 
       - name: Configure Android Native Features (Focus Lock & System Alarm)
         run: |
-          # 1. Tambahkan izin SET_ALARM ke AndroidManifest.xml
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />|' "$MANIFEST"
 
-          # 2. Suntikkan JavascriptInterface untuk Focus Lock & Alarm Bawaan Device
           MAIN_ACTIVITY=$(find android/app/src/main/java -name "MainActivity.java")
           cat << 'EOF' > "$MAIN_ACTIVITY"
           package com.asa.studentalarm;
