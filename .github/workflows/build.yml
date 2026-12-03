@@ -71,16 +71,24 @@ jobs:
           mkdir -p android/app/src/main/assets
           npx cap sync android
 
-      - name: Configure Android Screen Pinning & Back Lock during Study Lock
+      - name: Configure Android Native Features (Focus Lock & System Alarm)
         run: |
+          # 1. Tambahkan izin SET_ALARM ke AndroidManifest.xml
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />|' "$MANIFEST"
+
+          # 2. Suntikkan JavascriptInterface untuk Focus Lock & Alarm Bawaan Device
           MAIN_ACTIVITY=$(find android/app/src/main/java -name "MainActivity.java")
           cat << 'EOF' > "$MAIN_ACTIVITY"
           package com.asa.studentalarm;
 
+          import android.content.Intent;
           import android.os.Build;
           import android.os.Bundle;
+          import android.provider.AlarmClock;
           import android.webkit.JavascriptInterface;
           import android.webkit.WebView;
+          import android.widget.Toast;
           import androidx.activity.OnBackPressedCallback;
           import com.getcapacitor.BridgeActivity;
 
@@ -110,7 +118,23 @@ jobs:
                               } catch (Exception ignored) {}
                           });
                       }
-                  }, "AndroidFocusLock");
+
+                      @JavascriptInterface
+                      public void setDeviceAlarm(int hour, int minute, String label) {
+                          runOnUiThread(() -> {
+                              try {
+                                  Intent intent = new Intent(AlarmClock.ACTION_SET_ALARM);
+                                  intent.putExtra(AlarmClock.EXTRA_HOUR, hour);
+                                  intent.putExtra(AlarmClock.EXTRA_MINUTES, minute);
+                                  intent.putExtra(AlarmClock.EXTRA_MESSAGE, label);
+                                  intent.putExtra(AlarmClock.EXTRA_SKIP_UI, false);
+                                  startActivity(intent);
+                              } catch (Exception e) {
+                                  Toast.makeText(MainActivity.this, "Gagal membuka aplikasi Jam bawaan", Toast.LENGTH_SHORT).show();
+                              }
+                          });
+                      }
+                  }, "AndroidBridge");
 
                   getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
                       @Override
