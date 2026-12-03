@@ -71,6 +71,7 @@ jobs:
 
       - name: Create ASA Logo icon.png & Generate App Icons
         run: |
+          mkdir -p assets
           python3 -m pip install pillow --quiet
           python3 - << 'EOF'
           from PIL import Image, ImageDraw
@@ -92,9 +93,9 @@ jobs:
           draw.line((cx, cy, 670, 560), fill=(74, 124, 89, 255), width=32)
           draw.ellipse((cx - 32, cy - 32, cx + 32, cy + 32), fill=(224, 159, 62, 255))
 
-          img.save("icon.png")
+          img.save("assets/icon.png")
           EOF
-          npx capacitor-assets generate --android --icon.png=icon.png
+          npx capacitor-assets generate --android
 
       - name: Sync web assets
         run: |
